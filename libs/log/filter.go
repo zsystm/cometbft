@@ -129,6 +129,12 @@ func (l *filter) With(keyvals ...interface{}) Logger {
 // Option sets a parameter for the filter.
 type Option func(*filter)
 
+// Flush forwards to the underlying logger.
+func (l *filter) Flush() error { return l.next.Flush() }
+
+// Close forwards to the underlying logger.
+func (l *filter) Close() error { return l.next.Close() }
+
 // AllowLevel returns an option for the given level or error if no option exist
 // for such level.
 func AllowLevel(lvl string) (Option, error) {

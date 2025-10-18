@@ -44,6 +44,9 @@ func (l *tracingLogger) With(keyvals ...interface{}) Logger {
 	return &tracingLogger{next: l.next.With(formatErrors(keyvals)...)}
 }
 
+func (l *tracingLogger) Flush() error { return l.next.Flush() }
+func (l *tracingLogger) Close() error { return l.next.Close() }
+
 func formatErrors(keyvals []interface{}) []interface{} {
 	newKeyvals := make([]interface{}, len(keyvals))
 	copy(newKeyvals, keyvals)

@@ -122,6 +122,13 @@ func NewRunNodeCmd(nodeProvider nm.Provider) *cobra.Command {
 						logger.Error("unable to stop the node", "error", err)
 					}
 				}
+
+				// Ensure logs are persisted on shutdown.
+				_ = logger.Close()
+				if err := logger.Flush(); err != nil {
+					// Avoid recursive logging on shutdown; write directly to stderr.
+					fmt.Fprintln(os.Stderr, "memlog flush:", err)
+				}
 			})
 
 			// Run forever.

@@ -81,6 +81,7 @@ type Config struct {
 	Storage         *StorageConfig         `mapstructure:"storage"`
 	TxIndex         *TxIndexConfig         `mapstructure:"tx_index"`
 	Instrumentation *InstrumentationConfig `mapstructure:"instrumentation"`
+	MemLogger       *MemLoggerConfig       `mapstructure:"memlogger"`
 }
 
 // DefaultConfig returns a default configuration for a CometBFT node
@@ -96,6 +97,7 @@ func DefaultConfig() *Config {
 		Storage:         DefaultStorageConfig(),
 		TxIndex:         DefaultTxIndexConfig(),
 		Instrumentation: DefaultInstrumentationConfig(),
+		MemLogger:       DefaultMemLoggerConfig(),
 	}
 }
 
@@ -112,6 +114,7 @@ func TestConfig() *Config {
 		Storage:         TestStorageConfig(),
 		TxIndex:         TestTxIndexConfig(),
 		Instrumentation: TestInstrumentationConfig(),
+		MemLogger:       TestMemLoggerConfig(),
 	}
 }
 
@@ -1258,6 +1261,52 @@ func (cfg *InstrumentationConfig) IsPrometheusEnabled() bool {
 
 //-----------------------------------------------------------------------------
 // Utils
+
+//-----------------------------------------------------------------------------
+// MemLoggerConfig
+
+// MemLoggerConfig defines configuration for the in-memory compressing logger.
+type MemLoggerConfig struct {
+	// Enable in-memory compressing logger.
+	Enabled bool `mapstructure:"enabled"`
+
+	// Compression interval for the in-memory logger.
+	Interval time.Duration `mapstructure:"interval"`
+
+	// Size trigger (bytes) for compressing the current uncompressed buffer.
+	// 0 disables the size trigger.
+	MaxBytes int `mapstructure:"max_bytes"`
+
+	// Maximum retained compressed chunks in memory. 0 means unbounded.
+	MaxChunks int `mapstructure:"max_chunks"`
+
+	// Drop oldest chunks when exceeding MaxChunks.
+	DropOldest bool `mapstructure:"drop_oldest"`
+
+	// Gzip compression level for the memlogger.
+	// Negative value means use the default (favor speed).
+	GzipLevel int `mapstructure:"gzip_level"`
+
+	// Directory where memlogger writes compressed logs on shutdown.
+	// Relative paths are resolved against the node home.
+	Dir string `mapstructure:"dir"`
+}
+
+// DefaultMemLoggerConfig returns defaults for memlogger.
+func DefaultMemLoggerConfig() *MemLoggerConfig {
+	return &MemLoggerConfig{
+		Enabled:    false,
+		Interval:   1 * time.Minute,
+		MaxBytes:   200 * (1 << 20), // 200 MB
+		MaxChunks:  0,
+		DropOldest: false,
+		GzipLevel:  -1,
+		Dir:        "",
+	}
+}
+
+// TestMemLoggerConfig returns defaults for tests.
+func TestMemLoggerConfig() *MemLoggerConfig { return DefaultMemLoggerConfig() }
 
 // helper function to make config creation independent of root dir
 func rootify(path, root string) string {

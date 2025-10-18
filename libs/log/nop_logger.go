@@ -15,3 +15,6 @@ func (nopLogger) Error(string, ...interface{}) {}
 func (l *nopLogger) With(...interface{}) Logger {
 	return l
 }
+
+func (nopLogger) Flush() error { return nil }
+func (nopLogger) Close() error { return nil }

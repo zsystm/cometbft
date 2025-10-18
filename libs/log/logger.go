@@ -13,6 +13,15 @@ type Logger interface {
 	Error(msg string, keyvals ...interface{})
 
 	With(keyvals ...interface{}) Logger
+
+	// Flush ensures any buffered log data is persisted.
+	// Implementations that stream directly (e.g., stdout) should return nil.
+	Flush() error
+
+	// Close releases any background resources. Implementations that don't
+	// hold resources should return nil. Close does not imply Flush; callers
+	// should invoke Flush explicitly when persistence is desired.
+	Close() error
 }
 
 // NewSyncWriter returns a new writer that is safe for concurrent use by

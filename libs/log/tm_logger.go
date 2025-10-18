@@ -84,3 +84,9 @@ func (l *tmLogger) Error(msg string, keyvals ...interface{}) {
 func (l *tmLogger) With(keyvals ...interface{}) Logger {
 	return &tmLogger{kitlog.With(l.srcLogger, keyvals...)}
 }
+
+// Flush is a no-op for stream loggers.
+func (l *tmLogger) Flush() error { return nil }
+
+// Close is a no-op for stream loggers.
+func (l *tmLogger) Close() error { return nil }

@@ -564,4 +564,33 @@ max_open_connections = {{ .Instrumentation.MaxOpenConnections }}
 
 # Instrumentation namespace
 namespace = "{{ .Instrumentation.Namespace }}"
+
+#######################################################
+###           In-Memory Logger (Experimental)       ###
+#######################################################
+[memlogger]
+
+# Enable in-memory compressing logger for experiment data collection.
+enabled = {{ .MemLogger.Enabled }}
+
+# Compression interval for the in-memory logger.
+interval = "{{ .MemLogger.Interval }}"
+
+# Size trigger (bytes) for compressing the current uncompressed buffer.
+# 0 disables size-triggered rotation.
+max_bytes = {{ .MemLogger.MaxBytes }}
+
+# Maximum retained compressed chunks in memory. 0 means unbounded.
+max_chunks = {{ .MemLogger.MaxChunks }}
+
+# Drop oldest chunks when exceeding max_chunks.
+drop_oldest = {{ .MemLogger.DropOldest }}
+
+# Gzip compression level for memlogger.
+# Negative value uses the default (favor speed); otherwise 0..9.
+gzip_level = {{ .MemLogger.GzipLevel }}
+
+# Directory where memlogger writes compressed logs on shutdown.
+# Relative paths are resolved against the node home.
+dir = "{{ js .MemLogger.Dir }}"
 `
