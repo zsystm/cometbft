@@ -44,7 +44,7 @@ func TestMemLoggerBasic(t *testing.T) {
 	}
 
 	s := decompressAll(t, buf.Bytes())
-	if !strings.Contains(s, `"msg":"hello"`) || !strings.Contains(s, `"level":"info"`) {
+	if !strings.Contains(s, `"_msg":"hello"`) || !strings.Contains(s, `"level":"info"`) {
 		t.Fatalf("missing info event: %s", s)
 	}
 	if !strings.Contains(s, `"level":"debug"`) {
@@ -83,7 +83,7 @@ func TestDumpUncompressed(t *testing.T) {
 	if err := l.DumpUncompressed(&out); err != nil {
 		t.Fatalf("dump: %v", err)
 	}
-	if got := out.String(); !strings.Contains(got, `"msg":"inline"`) {
+	if got := out.String(); !strings.Contains(got, `"_msg":"inline"`) {
 		t.Fatalf("unexpected content: %q", got)
 	}
 }

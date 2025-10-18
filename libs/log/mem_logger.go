@@ -139,12 +139,10 @@ type memAggregator struct {
 	bufPool sync.Pool // *bytes.Buffer
 }
 
-type event struct {
-	TS     time.Time              `json:"ts"`
-	Level  string                 `json:"level"`
-	Msg    string                 `json:"msg"`
-	Fields map[string]interface{} `json:"fields,omitempty"`
-}
+// event is encoded to a single flat JSON object to match TM JSON logger
+// output shape: top-level keys include "ts", "level", and "_msg",
+// plus any contextual keyvals, without nesting.
+type event map[string]interface{}
 
 func newMemAggregator(cfg MemLoggerConfig) *memAggregator {
 	m := &memAggregator{
@@ -175,33 +173,32 @@ func (m *memAggregator) run() {
 }
 
 func (m *memAggregator) append(level string, ctx []interface{}, msg string, keyvals ...interface{}) {
-	ev := event{TS: time.Now().UTC(), Level: level, Msg: msg}
+	// Build flat event to mirror go-kit JSON logger format used by TMJSONLogger.
+	ev := make(event, 4+len(ctx)+len(keyvals))
+	ev["ts"] = time.Now().UTC()
+	ev["level"] = level
+	ev["_msg"] = msg
 
-	// merge ctx + keyvals into a map[string]interface{}
+	// merge ctx + keyvals into top-level fields (pairwise)
 	merged := make([]interface{}, 0, len(ctx)+len(keyvals))
 	merged = append(merged, ctx...)
 	merged = append(merged, keyvals...)
-	if len(merged) > 0 {
-		fields := make(map[string]interface{}, len(merged)/2+1)
-		// pairwise consume
-		for i := 0; i < len(merged); i += 2 {
-			var k string
-			if i < len(merged) {
-				if ks, ok := merged[i].(string); ok {
-					k = ks
-				} else {
-					k = toString(merged[i])
-				}
-			}
-			var v interface{}
-			if i+1 < len(merged) {
-				v = merged[i+1]
+	for i := 0; i < len(merged); i += 2 {
+		var key string
+		if i < len(merged) {
+			if ks, ok := merged[i].(string); ok {
+				key = ks
 			} else {
-				v = "<missing>"
+				key = toString(merged[i])
 			}
-			fields[k] = v
 		}
-		ev.Fields = fields
+		var val interface{}
+		if i+1 < len(merged) {
+			val = merged[i+1]
+		} else {
+			val = "<missing>"
+		}
+		ev[key] = val
 	}
 
 	// encode as JSONL
