@@ -5,7 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"errors"
-	"fmt
+	"fmt"
 	"io"
 	"os"
 	"sync"
