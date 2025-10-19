@@ -3,6 +3,7 @@ package log
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -85,5 +86,26 @@ func TestDumpUncompressed(t *testing.T) {
 	}
 	if got := out.String(); !strings.Contains(got, `"_msg":"inline"`) {
 		t.Fatalf("unexpected content: %q", got)
+	}
+}
+
+type demoStringer struct{ a int }
+
+func (d demoStringer) String() string { return fmt.Sprintf("demo:%d", d.a) }
+
+func TestMemLoggerStringerValues(t *testing.T) {
+	l := NewMemLogger(MemLoggerConfig{Interval: 10 * time.Millisecond})
+	defer l.Close()
+
+	l.Info("stringer", "conn", demoStringer{a: 7})
+	time.Sleep(15 * time.Millisecond)
+
+	var buf bytes.Buffer
+	if err := l.FlushToWriter(&buf); err != nil {
+		t.Fatalf("flush: %v", err)
+	}
+	s := decompressAll(t, buf.Bytes())
+	if !strings.Contains(s, `"conn":"demo:7"`) {
+		t.Fatalf("expected stringified value, got: %s", s)
 	}
 }

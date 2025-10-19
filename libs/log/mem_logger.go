@@ -5,10 +5,13 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"errors"
+	"fmt
 	"io"
 	"os"
 	"sync"
 	"time"
+
+	"github.com/cosmos/gogoproto/proto"
 )
 
 // MemLoggerConfig configures the in-memory compressing logger.
@@ -194,7 +197,7 @@ func (m *memAggregator) append(level string, ctx []interface{}, msg string, keyv
 		}
 		var val interface{}
 		if i+1 < len(merged) {
-			val = merged[i+1]
+			val = normalizeValue(merged[i+1])
 		} else {
 			val = "<missing>"
 		}
@@ -437,5 +440,26 @@ func toString(v interface{}) string {
 			return "<unstringable>"
 		}
 		return string(b)
+	}
+}
+
+// normalizeValue attempts to match the behavior of the TM JSON logger by
+// stringifying values that are best represented via String(), while leaving
+// proto messages and JSON-marshable types as structured values.
+func normalizeValue(v interface{}) interface{} {
+	switch t := v.(type) {
+	case time.Time:
+		return t
+	case json.Marshaler:
+		// Give precedence to explicit JSON marshaling implementations.
+		return t
+	case proto.Message:
+		// Keep protobuf messages structured to preserve fields.
+		return t
+	case fmt.Stringer:
+		// Use the string form for types like MConnection, LazySprintf, Peer, etc.
+		return t.String()
+	default:
+		return v
 	}
 }
